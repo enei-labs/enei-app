@@ -68,16 +68,10 @@ function TPCBillDetailPage() {
     );
   }
 
-  // 計算轉供度數總計
-  const totalDegree = tpcBill.transferDegrees?.reduce((sum, transfer) => sum + (transfer.degree || 0), 0) || 0;
-
-  // 獲取關聯用戶列表
-  const relatedUsers = tpcBill.transferDegrees?.map(transfer => transfer.user).filter(Boolean) || [];
-  const uniqueUsers = Array.from(new Map(relatedUsers.map(user => [user?.id, user])).values());
-
-  // 獲取關聯電廠列表
-  const relatedPowerPlants = tpcBill.transferDegrees?.map(transfer => transfer.powerPlant).filter(Boolean) || [];
-  const uniquePowerPlants = Array.from(new Map(relatedPowerPlants.map(plant => [plant?.id, plant])).values());
+  // 總度數與去重數量都由後端 SQL 聚合，不在前端逐筆加總
+  const totalDegree = tpcBill.totalDegree ?? 0;
+  const userSummaries = tpcBill.userDegreeSummaries ?? [];
+  const powerPlantSummaries = tpcBill.powerPlantDegreeSummaries ?? [];
 
   return (
     <PageErrorBoundary>
@@ -182,53 +176,51 @@ function TPCBillDetailPage() {
 
           <Divider sx={{ my: "24px" }} />
 
-          {/* 關聯用戶列表 */}
+          {/* 關聯用戶列表：一個用戶電號一列 */}
           <Card sx={{ p: "36px", mb: "24px" }}>
             <Typography variant="h5" sx={{ mb: 3 }}>
-              關聯用戶列表 ({uniqueUsers.length} 個用戶)
+              關聯用戶列表 ({tpcBill.uniqueUserCount} 個用戶，{userSummaries.length} 個電號)
             </Typography>
-            
-            {uniqueUsers.length > 0 ? (
+
+            {userSummaries.length > 0 ? (
               <TableContainer component={Paper} variant="outlined">
                 <Table>
                   <TableHead>
                     <TableRow>
                       <TableCell>用戶姓名</TableCell>
                       <TableCell>用戶電號</TableCell>
-                      <TableCell>轉供度數</TableCell>
-                      <TableCell>建立時間</TableCell>
+                      <TableCell align="right">供電電廠數</TableCell>
+                      <TableCell align="right">轉供度數</TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {tpcBill.transferDegrees?.map((transfer, index) => 
-                      transfer.user ? (
-                        <TableRow key={`${transfer.user.id}-${index}`}>
-                          <TableCell>
-                            <Typography variant="body2">
-                              {transfer.user.name}
-                            </Typography>
-                          </TableCell>
-                          <TableCell>
-                            <Typography variant="body2">
-                              {transfer.electricNumber}
-                            </Typography>
-                          </TableCell>
-                          <TableCell>
-                            <Chip 
-                              label={`${(transfer.degree || 0).toLocaleString()} 度`}
-                              color="info"
-                              variant="outlined"
-                              size="small"
-                            />
-                          </TableCell>
-                          <TableCell>
-                            <Typography variant="body2" color="text.secondary">
-                              {formatDateTime(transfer.createdAt)}
-                            </Typography>
-                          </TableCell>
-                        </TableRow>
-                      ) : null
-                    )}
+                    {userSummaries.map((summary) => (
+                      <TableRow key={`${summary.user?.id ?? "unknown"}-${summary.electricNumber}`}>
+                        <TableCell>
+                          <Typography variant="body2">
+                            {summary.user?.name ?? "—"}
+                          </Typography>
+                        </TableCell>
+                        <TableCell>
+                          <Typography variant="body2">
+                            {summary.electricNumber}
+                          </Typography>
+                        </TableCell>
+                        <TableCell align="right">
+                          <Typography variant="body2">
+                            {summary.powerPlantCount.toLocaleString()}
+                          </Typography>
+                        </TableCell>
+                        <TableCell align="right">
+                          <Chip
+                            label={`${summary.totalDegree.toLocaleString()} 度`}
+                            color="info"
+                            variant="outlined"
+                            size="small"
+                          />
+                        </TableCell>
+                      </TableRow>
+                    ))}
                   </TableBody>
                 </Table>
               </TableContainer>
@@ -241,53 +233,51 @@ function TPCBillDetailPage() {
 
           <Divider sx={{ my: "24px" }} />
 
-          {/* 關聯電廠列表 */}
+          {/* 關聯電廠列表：一座電廠一列，度數多的排前面 */}
           <Card sx={{ p: "36px" }}>
             <Typography variant="h5" sx={{ mb: 3 }}>
-              關聯電廠列表 ({uniquePowerPlants.length} 個電廠)
+              關聯電廠列表 ({powerPlantSummaries.length} 個電廠)
             </Typography>
-            
-            {uniquePowerPlants.length > 0 ? (
+
+            {powerPlantSummaries.length > 0 ? (
               <TableContainer component={Paper} variant="outlined">
                 <Table>
                   <TableHead>
                     <TableRow>
                       <TableCell>電廠名稱</TableCell>
                       <TableCell>電廠電號</TableCell>
-                      <TableCell>轉供度數</TableCell>
-                      <TableCell>建立時間</TableCell>
+                      <TableCell align="right">供電用戶電號數</TableCell>
+                      <TableCell align="right">轉供度數</TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {tpcBill.transferDegrees?.map((transfer, index) => 
-                      transfer.powerPlant ? (
-                        <TableRow key={`${transfer.powerPlant.id}-${index}`}>
-                          <TableCell>
-                            <Typography variant="body2">
-                              {transfer.powerPlant.name}
-                            </Typography>
-                          </TableCell>
-                          <TableCell>
-                            <Typography variant="body2">
-                              {transfer.powerPlant.number}
-                            </Typography>
-                          </TableCell>
-                          <TableCell>
-                            <Chip 
-                              label={`${(transfer.degree || 0).toLocaleString()} 度`}
-                              color="success"
-                              variant="outlined"
-                              size="small"
-                            />
-                          </TableCell>
-                          <TableCell>
-                            <Typography variant="body2" color="text.secondary">
-                              {formatDateTime(transfer.createdAt)}
-                            </Typography>
-                          </TableCell>
-                        </TableRow>
-                      ) : null
-                    )}
+                    {powerPlantSummaries.map((summary, index) => (
+                      <TableRow key={summary.powerPlant?.id ?? `unknown-${index}`}>
+                        <TableCell>
+                          <Typography variant="body2">
+                            {summary.powerPlant?.name ?? "—"}
+                          </Typography>
+                        </TableCell>
+                        <TableCell>
+                          <Typography variant="body2">
+                            {summary.powerPlant?.number ?? "—"}
+                          </Typography>
+                        </TableCell>
+                        <TableCell align="right">
+                          <Typography variant="body2">
+                            {summary.electricNumberCount.toLocaleString()}
+                          </Typography>
+                        </TableCell>
+                        <TableCell align="right">
+                          <Chip
+                            label={`${summary.totalDegree.toLocaleString()} 度`}
+                            color="success"
+                            variant="outlined"
+                            size="small"
+                          />
+                        </TableCell>
+                      </TableRow>
+                    ))}
                   </TableBody>
                 </Table>
               </TableContainer>
