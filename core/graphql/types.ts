@@ -1771,13 +1771,40 @@ export type TpcBill = {
   /** 計費年月 */
   billingDate: Scalars['DateTime']['output'];
   id: Scalars['ID']['output'];
+  /** 依電廠彙總（SQL 聚合），度數多的排前面 */
+  powerPlantDegreeSummaries: Array<TpcBillPowerPlantDegreeSummary>;
   /** 轉供度數總計（SQL 聚合，供清單頁使用） */
   totalDegree: Scalars['Int']['output'];
+  /** 全部轉供度數明細。大帳單有數千筆，畫面顯示請改用 userDegreeSummaries / powerPlantDegreeSummaries */
   transferDegrees: Array<TransferDegree>;
   /** 關聯電廠數（去重） */
   uniquePowerPlantCount: Scalars['Int']['output'];
   /** 關聯用戶數（去重） */
   uniqueUserCount: Scalars['Int']['output'];
+  /** 依用戶電號彙總（SQL 聚合），依電號排序 */
+  userDegreeSummaries: Array<TpcBillUserDegreeSummary>;
+};
+
+/** 一張台電繳費單內，單一電廠的轉供彙總 */
+export type TpcBillPowerPlantDegreeSummary = {
+  __typename?: 'TPCBillPowerPlantDegreeSummary';
+  /** 該電廠供電的用戶電號數 */
+  electricNumberCount: Scalars['Int']['output'];
+  powerPlant?: Maybe<PowerPlant>;
+  /** 該電廠在這張繳費單的轉供度數合計 */
+  totalDegree: Scalars['Int']['output'];
+};
+
+/** 一張台電繳費單內，單一用戶電號的轉供彙總 */
+export type TpcBillUserDegreeSummary = {
+  __typename?: 'TPCBillUserDegreeSummary';
+  /** 用戶電號 */
+  electricNumber: Scalars['String']['output'];
+  /** 供電給該電號的電廠數 */
+  powerPlantCount: Scalars['Int']['output'];
+  /** 該電號在這張繳費單的轉供度數合計 */
+  totalDegree: Scalars['Int']['output'];
+  user?: Maybe<User>;
 };
 
 export type TpcBillMonthlyTransferDegrees = {
